@@ -1,15 +1,11 @@
-
-
-version: "3.9"
-
 services:
 
   # ---------------------------------------------------------------------------
   # Phase 1: Event Tracking API
   # Receives user interaction events from the browser (agri-tracker.js)
   # ---------------------------------------------------------------------------
-  agri-tracker:
-    image: agri-tracker:latest
+  tracker:
+    image: agrimarket-tracker:latest
     build:
       context: ../phase1_tracking/api
       dockerfile: Dockerfile
@@ -40,8 +36,8 @@ services:
   # Phase 3: Recommendation API
   # Loads the Phase 2 model and serves personalised product suggestions
   # ---------------------------------------------------------------------------
-  agri-api:
-    image: agri-api:latest
+  api:
+    image: agrimarket-api:latest
     build:
       context: ../phase3_api
       dockerfile: Dockerfile
@@ -89,9 +85,9 @@ services:
     networks:
       - agri-net
     depends_on:
-      agri-tracker:
+      tracker:
         condition: service_healthy
-      agri-api:
+      api:
         condition: service_healthy
 
 networks:

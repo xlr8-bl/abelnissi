@@ -1,0 +1,49 @@
+# AgriMarket — local full-stack run for the reorganized repo.
+#   docker compose up --build
+# Then open http://localhost:8080  (frontend → talks to api on :5002)
+#
+# This is the runnable stack for the new backend/ + frontend/ layout.
+# The richer original pipeline (with the Phase 1 MySQL tracker) lives in
+# "koms project/phase5_cicd/docker-compose.yml" for reference.
+
+services:
+
+  api:
+    build: ./backend
+    image: agrimarket-api:latest
+    container_name: agrimarket-api
+    restart: unless-stopped
+    ports:
+      - "5002:5002"
+    environment:
+      ALLOWED_ORIGINS: "*"
+      MODELS_DIR: /app/models
+      DATA_DIR: /app/data
+      FLASK_ENV: production
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:5002/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - agri-net
+
+  web:
+    image: nginx:1.25-alpine
+    container_name: agrimarket-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - agri-net
+
+networks:
+  agri-net:
+    driver: bridge

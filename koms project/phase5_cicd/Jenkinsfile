@@ -1,0 +1,200 @@
+// AgriMarket Recommendation Feature
+// Phase 5: Jenkinsfile
+// Author: AJEICHEK ABEL NISSI (CT23A010)
+//
+// This pipeline runs on the production server when triggered by GitHub Actions.
+// It pulls the newly-built Docker images, runs a smoke test, then
+// does a rolling restart — zero downtime using docker-compose.
+//
+// Required Jenkins credentials (configure in Jenkins > Manage Credentials):
+//   docker-hub-credentials  — Docker Hub username + password
+//   agrimarket-env-file     — Secret file: production .env with DB_HOST, DB_PASSWORD, etc.
+//   agrimarket-ssh-key      — SSH private key for the production server (if remote)
+
+pipeline {
+
+    agent any
+
+    parameters {
+        string(name: 'TRACKER_TAG', defaultValue: 'latest', description: 'Tracker image tag')
+        string(name: 'API_TAG',     defaultValue: 'latest', description: 'API image tag')
+        string(name: 'GIT_SHA',     defaultValue: '',       description: 'Full git SHA from GitHub Actions')
+        string(name: 'DEPLOYER',    defaultValue: 'ci',     description: 'GitHub username who triggered the push')
+    }
+
+    environment {
+        COMPOSE_FILE    = 'phase5_cicd/docker-compose.yml'
+        DOCKER_USERNAME = credentials('docker-hub-credentials').username
+    }
+
+    options {
+        timeout(time: 15, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        disableConcurrentBuilds()   // never run two deploys at the same time
+    }
+
+    stages {
+
+        // ------------------------------------------------------------------
+        // 1. Pull latest code from GitHub
+        // ------------------------------------------------------------------
+        stage('Checkout') {
+            steps {
+                echo "Deploying SHA: ${params.GIT_SHA} (triggered by ${params.DEPLOYER})"
+                checkout scm
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // 2. Load production environment variables from secret file
+        // ------------------------------------------------------------------
+        stage('Load env') {
+            steps {
+                withCredentials([file(credentialsId: 'agrimarket-env-file', variable: 'ENV_FILE')]) {
+                    sh 'cp $ENV_FILE phase5_cicd/.env'
+                    echo 'Production .env loaded'
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // 3. Pull updated Docker images from Docker Hub
+        // ------------------------------------------------------------------
+        stage('Pull images') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-hub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker pull ${DOCKER_USER}/agrimarket-tracker:${TRACKER_TAG}
+                        docker pull ${DOCKER_USER}/agrimarket-api:${API_TAG}
+                        docker logout
+                    '''
+                }
+                echo "Images pulled: tracker:${params.TRACKER_TAG}  api:${params.API_TAG}"
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // 4. Rolling restart — bring up new containers before removing old
+        // ------------------------------------------------------------------
+        stage('Deploy') {
+            steps {
+                dir('phase5_cicd') {
+                    sh '''
+                        # Update image tags in docker-compose via env vars
+                        export TRACKER_TAG=${TRACKER_TAG}
+                        export API_TAG=${API_TAG}
+
+                        # Scale up new containers first (zero-downtime window)
+                        docker-compose up -d --no-deps --scale tracker=2 tracker
+                        sleep 5
+
+                        # Restart API container
+                        docker-compose up -d --no-deps api
+
+                        # Scale tracker back to 1 (nginx handles the brief overlap)
+                        docker-compose up -d --no-deps --scale tracker=1 tracker
+
+                        # Show running containers
+                        docker-compose ps
+                    '''
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // 5. Smoke test — verify both services are healthy after deploy
+        // ------------------------------------------------------------------
+        stage('Smoke test') {
+            steps {
+                sh '''
+                    echo "Waiting for services to be ready..."
+                    sleep 8
+
+                    # Tracker health
+                    TRACKER_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5001/health)
+                    if [ "$TRACKER_STATUS" != "200" ]; then
+                        echo "ERROR: Tracker health check failed (HTTP $TRACKER_STATUS)"
+                        exit 1
+                    fi
+                    echo "Tracker: OK (HTTP $TRACKER_STATUS)"
+
+                    # Recommendation API health
+                    API_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5002/health)
+                    if [ "$API_STATUS" != "200" ]; then
+                        echo "ERROR: API health check failed (HTTP $API_STATUS)"
+                        exit 1
+                    fi
+                    echo "API: OK (HTTP $API_STATUS)"
+
+                    # Quick recommendation smoke test
+                    REC_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+                        "http://localhost:5002/api/v1/recommendations?session_id=jenkins-smoke&top_k=3")
+                    if [ "$REC_STATUS" != "200" ]; then
+                        echo "ERROR: Recommendations endpoint failed (HTTP $REC_STATUS)"
+                        exit 1
+                    fi
+                    echo "Recommendations: OK (HTTP $REC_STATUS)"
+
+                    echo ""
+                    echo "All smoke tests passed. Deploy successful."
+                '''
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // 6. Tag successful deploy in Docker Hub for rollback reference
+        // ------------------------------------------------------------------
+        stage('Tag release') {
+            when {
+                expression { currentBuild.result == null || currentBuild.result == 'SUCCESS' }
+            }
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'docker-hub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker tag ${DOCKER_USER}/agrimarket-api:${API_TAG} \
+                                   ${DOCKER_USER}/agrimarket-api:stable
+                        docker push ${DOCKER_USER}/agrimarket-api:stable
+                        docker logout
+                    '''
+                }
+                echo "Stable tag updated to API:${params.API_TAG}"
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Post: rollback on failure, always clean up .env
+    // ------------------------------------------------------------------
+    post {
+        failure {
+            echo "Deploy FAILED — rolling back to stable images"
+            dir('phase5_cicd') {
+                sh '''
+                    export TRACKER_TAG=stable
+                    export API_TAG=stable
+                    docker-compose up -d --no-deps tracker api || true
+                    echo "Rollback complete."
+                '''
+            }
+        }
+
+        always {
+            sh 'rm -f phase5_cicd/.env'   // never leave secrets on disk
+            echo "Build ${currentBuild.currentResult} — SHA: ${params.GIT_SHA}"
+        }
+
+        success {
+            echo "Deploy complete. AgriMarket recommendation feature is live."
+        }
+    }
+}

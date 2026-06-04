@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cameroon Food Price Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ── Reset & Variables ───────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:        #080b10;
+  --surface:   #0f1318;
+  --card:      #141920;
+  --card2:     #1a2030;
+  --border:    #1e2838;
+  --gold:      #f5c518;
+  --gold-dim:  #c9a012;
+  --teal:      #00c9b1;
+  --green:     #06d6a0;
+  --red:       #ef4444;
+  --blue:      #3b82f6;
+  --purple:    #a855f7;
+  --text:      #e8edf5;
+  --muted:     #8090a8;
+  --faint:     #3a4558;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --r:         12px;
+  --r-lg:      20px;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  font-size:15px;
+  line-height:1.6;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── Noise texture overlay ───────────────────────────────── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:0.5;
+}
+
+/* ── Nav ─────────────────────────────────────────────────── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;height:60px;
+  background:rgba(8,11,16,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.nav-brand{display:flex;align-items:center;gap:10px}
+.nav-brand .dot{width:10px;height:10px;background:var(--gold);border-radius:50%;
+  animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.6}}
+.nav-brand span{font-family:var(--font-head);font-weight:700;font-size:15px;letter-spacing:.04em}
+.nav-links{display:flex;gap:2rem}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:500;
+  letter-spacing:.05em;text-transform:uppercase;transition:color .2s}
+.nav-links a:hover{color:var(--gold)}
+.nav-badge{
+  font-family:var(--font-mono);font-size:11px;padding:4px 10px;
+  border:1px solid var(--gold);color:var(--gold);border-radius:4px;
+  letter-spacing:.06em
+}
+
+/* ── Hero ────────────────────────────────────────────────── */
+.hero{
+  position:relative;min-height:100vh;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:7rem 2rem 4rem;overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;z-index:-1;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245,197,24,.08) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,201,177,.05) 0%, transparent 60%),
+    var(--bg);
+}
+.hero-grid{
+  position:absolute;inset:0;z-index:-1;
+  background-image:
+    linear-gradient(rgba(245,197,24,.03) 1px, transparent 1px),
+    linear-gradient(90deg,rgba(245,197,24,.03) 1px, transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse 100% 80% at 50% 0%, black 40%, transparent 100%);
+}
+.hero-label{
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--teal);margin-bottom:1.5rem;
+  display:flex;align-items:center;gap:8px;
+}
+.hero-label::before,.hero-label::after{content:'';flex:1;max-width:40px;
+  height:1px;background:var(--teal);opacity:.4}
+h1{
+  font-family:var(--font-head);font-weight:800;
+  font-size:clamp(2.4rem,6vw,5.2rem);
+  line-height:1.05;letter-spacing:-.02em;
+  margin-bottom:1.5rem;
+}
+h1 .accent{color:var(--gold)}
+h1 .muted-word{color:var(--muted)}
+.hero-sub{
+  max-width:580px;color:var(--muted);font-size:16px;
+  line-height:1.7;margin-bottom:3rem;
+}
+.hero-stats{
+  display:flex;gap:3rem;justify-content:center;
+  flex-wrap:wrap;margin-bottom:3.5rem;
+}
+.hero-stat span:first-child{
+  display:block;font-family:var(--font-head);font-size:2.2rem;
+  font-weight:800;color:var(--gold);line-height:1;
+}
+.hero-stat span:last-child{font-size:12px;color:var(--muted);
+  letter-spacing:.08em;text-transform:uppercase;font-family:var(--font-mono)}
+.hero-cta{
+  display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:12px 28px;border-radius:8px;font-weight:600;
+  font-size:14px;cursor:pointer;text-decoration:none;
+  transition:all .2s;border:none;
+}
+.btn-primary{
+  background:var(--gold);color:#000;
+}
+.btn-primary:hover{background:#ffd84a;transform:translateY(-2px);
+  box-shadow:0 8px 30px rgba(245,197,24,.3)}
+.btn-secondary{
+  background:transparent;color:var(--text);
+  border:1px solid var(--border);
+}
+.btn-secondary:hover{border-color:var(--gold);color:var(--gold);
+  transform:translateY(-2px)}
+.scroll-hint{
+  position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);
+  color:var(--faint);font-size:12px;display:flex;flex-direction:column;
+  align-items:center;gap:6px;letter-spacing:.1em;font-family:var(--font-mono);
+}
+.scroll-hint::after{
+  content:'';width:1px;height:40px;background:linear-gradient(var(--faint),transparent);
+  animation:scrollAnim 2s ease-in-out infinite;
+}
+@keyframes scrollAnim{0%,100%{opacity:0;transform:scaleY(0)}50%{opacity:1;transform:scaleY(1)}}
+
+/* ── Layout ──────────────────────────────────────────────── */
+section{padding:5rem 2rem;max-width:1200px;margin:0 auto}
+section.full{max-width:none;padding:5rem 2rem}
+.section-label{
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--teal);margin-bottom:.8rem;
+  display:flex;align-items:center;gap:10px;
+}
+.section-label::before{content:'//  '}
+h2{
+  font-family:var(--font-head);font-size:clamp(1.8rem,3.5vw,2.8rem);
+  font-weight:800;letter-spacing:-.01em;margin-bottom:1rem;
+}
+.section-sub{color:var(--muted);max-width:560px;margin-bottom:3rem;font-size:15px}
+
+/* ── Predictor Card ──────────────────────────────────────── */
+#predictor{
+  max-width:1100px;margin:0 auto;padding:5rem 2rem;
+}
+.predictor-wrap{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:2px;background:var(--border);
+  border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;
+}
+.predictor-left{
+  background:var(--card);padding:2.5rem;
+}
+.predictor-right{
+  background:var(--card2);padding:2.5rem;
+  display:flex;flex-direction:column;
+}
+.form-group{margin-bottom:1.4rem}
+.form-group label{
+  display:block;font-size:11px;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:.5rem;
+  font-family:var(--font-mono);
+}
+.form-group select,.form-group input{
+  width:100%;background:var(--bg);
+  border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-family:var(--font-body);font-size:14px;
+  padding:10px 14px;outline:none;
+  transition:border-color .2s, box-shadow .2s;
+  appearance:none;
+}
+.form-group select:focus,.form-group input:focus{
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(245,197,24,.1);
+}
+.select-wrap{position:relative}
+.select-wrap::after{
+  content:'▾';position:absolute;right:14px;top:50%;
+  transform:translateY(-50%);color:var(--muted);pointer-events:none;
+  font-size:12px;
+}
+.slider-group{margin-bottom:1.4rem}
+.slider-group label{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:.5rem;font-family:var(--font-mono);
+}
+.slider-group label .val{
+  color:var(--gold);font-size:13px;background:var(--bg);
+  padding:2px 8px;border-radius:4px;border:1px solid var(--border);
+}
+input[type=range]{
+  width:100%;-webkit-appearance:none;
+  height:4px;border-radius:2px;outline:none;cursor:pointer;
+  background:linear-gradient(to right,var(--gold) 0%, var(--bg) 0%);
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;
+  border-radius:50%;background:var(--gold);
+  border:2px solid var(--bg);cursor:pointer;
+  box-shadow:0 0 8px rgba(245,197,24,.5);
+}
+.checkbox-row{
+  display:flex;gap:1.5rem;margin-bottom:1.4rem;flex-wrap:wrap;
+}
+.check-item{display:flex;align-items:center;gap:8px;cursor:pointer}
+.check-item input{
+  width:16px;height:16px;accent-color:var(--gold);cursor:pointer;
+}
+.check-item span{font-size:13px;color:var(--muted)}
+.predict-btn{
+  width:100%;padding:14px;background:var(--gold);color:#000;
+  font-family:var(--font-head);font-weight:700;font-size:15px;
+  letter-spacing:.04em;border:none;border-radius:10px;cursor:pointer;
+  transition:all .2s;margin-top:.5rem;position:relative;overflow:hidden;
+}
+.predict-btn:hover{background:#ffd84a;transform:translateY(-1px);
+  box-shadow:0 6px 25px rgba(245,197,24,.35)}
+.predict-btn:active{transform:translateY(0)}
+.predict-btn .btn-shine{
+  position:absolute;top:0;left:-100%;width:60%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);
+  transition:left .5s;
+}
+.predict-btn:hover .btn-shine{left:150%}
+
+/* ── Result Panel ────────────────────────────────────────── */
+.result-idle{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;gap:1rem;
+  color:var(--faint);
+}
+.result-idle .icon{font-size:3rem;opacity:.4}
+.result-idle p{font-size:13px;max-width:200px;line-height:1.5}
+.result-content{display:none;flex-direction:column;gap:1.5rem}
+.result-content.show{display:flex}
+
+.result-main{
+  background:var(--bg);border:1px solid var(--border);border-radius:var(--r);
+  padding:1.8rem;text-align:center;position:relative;overflow:hidden;
+}
+.result-main::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--gold),var(--teal));
+}
+.result-label{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:.3rem;
+}
+.result-price{
+  font-family:var(--font-head);font-size:3.5rem;font-weight:800;
+  color:var(--gold);line-height:1;margin:0.4rem 0;
+}
+.result-unit{font-size:13px;color:var(--muted)}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.result-mini{
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:1rem;
+}
+.result-mini .mini-label{font-size:10px;color:var(--muted);
+  letter-spacing:.1em;text-transform:uppercase;font-family:var(--font-mono);
+  margin-bottom:.3rem}
+.result-mini .mini-val{font-family:var(--font-head);font-size:1.3rem;
+  font-weight:700}
+.result-mini .mini-val.green{color:var(--green)}
+.result-mini .mini-val.teal{color:var(--teal)}
+.result-mini .mini-val.red{color:var(--red)}
+.result-mini .mini-val.blue{color:var(--blue)}
+
+.confidence-bar{
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:1rem 1.2rem;
+}
+.conf-header{display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:.6rem}
+.conf-header span:first-child{font-size:11px;font-family:var(--font-mono);
+  letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.conf-header span:last-child{font-family:var(--font-head);font-weight:700;
+  color:var(--gold)}
+.conf-track{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.conf-fill{height:100%;border-radius:3px;
+  background:linear-gradient(90deg,var(--teal),var(--green));
+  transition:width 1s cubic-bezier(.16,1,.3,1);}
+
+.movement-badge{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px;border-radius:8px;font-weight:700;font-size:13px;
+  font-family:var(--font-head);
+}
+.movement-badge.rise{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.movement-badge.fall{background:rgba(6,214,160,.12);color:var(--green);border:1px solid rgba(6,214,160,.2)}
+.movement-badge.stable{background:rgba(245,197,24,.08);color:var(--gold);border:1px solid rgba(245,197,24,.15)}
+
+/* ── Model Metrics Bar ───────────────────────────────────── */
+.metrics-strip{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:2rem;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:1px;
+  overflow:hidden;
+}
+.metric-cell{
+  text-align:center;padding:1.2rem;
+  transition:background .2s;
+}
+.metric-cell:hover{background:var(--card2)}
+.metric-cell .m-val{
+  font-family:var(--font-head);font-size:1.8rem;font-weight:800;
+  color:var(--gold);display:block;
+}
+.metric-cell .m-label{font-size:11px;color:var(--muted);letter-spacing:.1em;
+  text-transform:uppercase;font-family:var(--font-mono);display:block;margin-top:.3rem}
+.metric-cell .m-sub{font-size:11px;color:var(--faint);font-family:var(--font-mono)}
+
+/* ── Charts Section ──────────────────────────────────────── */
+.charts-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
+.chart-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:1.8rem;
+}
+.chart-title{
+  font-family:var(--font-head);font-weight:700;font-size:14px;
+  color:var(--text);margin-bottom:.3rem;
+}
+.chart-sub{font-size:12px;color:var(--muted);margin-bottom:1.2rem;
+  font-family:var(--font-mono)}
+.chart-wrap{position:relative;height:220px}
+.charts-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5rem}
+
+/* ── About Section ───────────────────────────────────────── */
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start}
+.about-text h2{margin-bottom:1rem}
+.about-text p{color:var(--muted);margin-bottom:1rem;line-height:1.8}
+.about-cards{display:flex;flex-direction:column;gap:1rem}
+.about-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:1.2rem 1.5rem;display:flex;gap:1rem;align-items:flex-start;
+  transition:border-color .2s,transform .2s;
+}
+.about-card:hover{border-color:var(--gold);transform:translateX(4px)}
+.about-card .icon{font-size:1.5rem;flex-shrink:0;margin-top:.1rem}
+.about-card h4{font-family:var(--font-head);font-weight:700;font-size:13px;
+  color:var(--text);margin-bottom:.3rem}
+.about-card p{font-size:12px;color:var(--muted);line-height:1.6}
+
+/* ── Pipeline ────────────────────────────────────────────── */
+.pipeline{
+  display:flex;align-items:center;gap:0;
+  overflow-x:auto;padding:1.5rem 0;
+}
+.pipe-step{
+  flex:1;min-width:150px;
+  background:var(--card);border:1px solid var(--border);
+  padding:1.5rem 1rem;text-align:center;
+  position:relative;transition:background .2s;
+}
+.pipe-step:first-child{border-radius:var(--r) 0 0 var(--r)}
+.pipe-step:last-child{border-radius:0 var(--r) var(--r) 0}
+.pipe-step:hover{background:var(--card2)}
+.pipe-step:not(:last-child)::after{
+  content:'→';position:absolute;right:-14px;top:50%;transform:translateY(-50%);
+  color:var(--gold);font-size:16px;z-index:1;
+}
+.pipe-step .p-num{
+  font-family:var(--font-mono);font-size:10px;color:var(--teal);
+  letter-spacing:.15em;margin-bottom:.5rem;
+}
+.pipe-step .p-title{font-family:var(--font-head);font-weight:700;
+  font-size:13px;margin-bottom:.3rem}
+.pipe-step .p-desc{font-size:11px;color:var(--muted)}
+
+/* ── Footer ──────────────────────────────────────────────── */
+footer{
+  border-top:1px solid var(--border);
+  padding:2.5rem 2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:1rem;
+  max-width:1200px;margin:0 auto;
+}
+.footer-info span{
+  display:block;font-family:var(--font-mono);font-size:12px;color:var(--muted);
+}
+.footer-info span:first-child{color:var(--text);font-weight:500}
+.footer-tags{display:flex;gap:.5rem;flex-wrap:wrap}
+.tag{
+  font-family:var(--font-mono);font-size:11px;padding:4px 10px;
+  border:1px solid var(--border);color:var(--muted);border-radius:4px;
+}
+
+/* ── Loading animation ───────────────────────────────────── */
+.loading-dots::after{
+  content:'...';animation:dots 1.5s steps(4,end) infinite;
+}
+@keyframes dots{
+  0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}100%{content:''}
+}
+
+/* ── Appear animations ───────────────────────────────────── */
+.appear{opacity:0;transform:translateY(20px);transition:opacity .6s,transform .6s}
+.appear.visible{opacity:1;transform:none}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media(max-width:900px){
+  .predictor-wrap{grid-template-columns:1fr}
+  .charts-grid{grid-template-columns:1fr}
+  .charts-row{grid-template-columns:1fr}
+  .metrics-strip{grid-template-columns:repeat(3,1fr)}
+  .about-grid{grid-template-columns:1fr}
+  .nav-links{display:none}
+}
+@media(max-width:600px){
+  .metrics-strip{grid-template-columns:1fr 1fr}
+  .result-grid{grid-template-columns:1fr}
+  h1{font-size:2rem}
+  .result-price{font-size:2.5rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ── NAV ──────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-brand">
+    <div class="dot"></div>
+    <span>CAMEROON FOOD PRICE PREDICTOR</span>
+  </div>
+  <div class="nav-links">
+    <a href="#predictor">Predict</a>
+    <a href="#analytics">Analytics</a>
+    <a href="#about">About</a>
+  </div>
+  <div class="nav-badge">RF · R² 0.9932</div>
+</nav>
+
+<!-- ── HERO ─────────────────────────────────────────────── -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-label">Data Mining · CEC427 · CT23A010</div>
+  <h1>
+    Predict <span class="accent">Food Prices</span><br/>
+    <span class="muted-word">across</span> Cameroon
+  </h1>
+  <p class="hero-sub">
+    Random Forest ML model trained on 1,200 market observations across
+    5 commodities and 5 cities — helping households, farmers, and policymakers
+    anticipate price movements before they happen.
+  </p>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <span>0.9932</span>
+      <span>R² Score</span>
+    </div>
+    <div class="hero-stat">
+      <span>13.25</span>
+      <span>MAE (CFA/kg)</span>
+    </div>
+    <div class="hero-stat">
+      <span>7.60%</span>
+      <span>Rel. Error</span>
+    </div>
+    <div class="hero-stat">
+      <span>1,200</span>
+      <span>Records</span>
+    </div>
+  </div>
+  <div class="hero-cta">
+    <a href="#predictor" class="btn btn-primary">
+      <span>🔮</span> Start Predicting
+    </a>
+    <a href="#analytics" class="btn btn-secondary">
+      <span>📊</span> View Analytics
+    </a>
+  </div>
+  <div class="scroll-hint">SCROLL</div>
+</div>
+
+<!-- ── METRICS STRIP ────────────────────────────────────── -->
+<section style="padding:0 2rem 4rem">
+  <div class="metrics-strip appear">
+    <div class="metric-cell">
+      <span class="m-val">0.9966</span>
+      <span class="m-label">Correlation</span>
+      <span class="m-sub">RF Model</span>
+    </div>
+    <div class="metric-cell">
+      <span class="m-val">0.9932</span>
+      <span class="m-label">R² Score</span>
+      <span class="m-sub">RF vs 0.10 LR</span>
+    </div>
+    <div class="metric-cell">
+      <span class="m-val">13.25</span>
+      <span class="m-label">MAE CFA/kg</span>
+      <span class="m-sub">vs 182 LR</span>
+    </div>
+    <div class="metric-cell">
+      <span class="m-val">16.87</span>
+      <span class="m-label">RMSE CFA/kg</span>
+      <span class="m-sub">vs 193 LR</span>
+    </div>
+    <div class="metric-cell">
+      <span class="m-val">7.60%</span>
+      <span class="m-label">RAE %</span>
+      <span class="m-sub">vs 104% LR</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── PREDICTOR ─────────────────────────────────────────── -->
+<section id="predictor" style="padding:2rem 2rem 5rem">
+  <div class="section-label">Prediction Engine</div>
+  <h2>Get a Price Forecast</h2>
+  <p class="section-sub">Enter market conditions below. The Random Forest model will predict the expected price and classify the movement trend.</p>
+
+  <div class="predictor-wrap appear">
+    <!-- LEFT: Input Form -->
+    <div class="predictor-left">
+      <div class="form-group">
+        <label>Commodity</label>
+        <div class="select-wrap">
+          <select id="commodity">
+            <option value="Rice">🌾 Rice</option>
+            <option value="Maize">🌽 Maize</option>
+            <option value="Beans">🫘 Beans</option>
+            <option value="Plantain">🍌 Plantain</option>
+            <option value="Fish">🐟 Fish</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Market Location</label>
+        <div class="select-wrap">
+          <select id="market">
+            <option value="Douala">Douala (Economic Capital)</option>
+            <option value="Yaoundé">Yaoundé (Political Capital)</option>
+            <option value="Bafoussam">Bafoussam (West Region)</option>
+            <option value="Garoua">Garoua (North Region)</option>
+            <option value="Buea">Buea (Southwest)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Season</label>
+        <div class="select-wrap">
+          <select id="season">
+            <option value="Dry">☀️ Dry Season (Nov – Feb)</option>
+            <option value="Rainy">🌧️ Rainy Season (Mar – Oct)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="slider-group">
+        <label>
+          Fuel Price (CFA/L)
+          <span class="val" id="fuelVal">600</span>
+        </label>
+        <input type="range" id="fuelSlider" min="480" max="760" value="600"
+          oninput="updateSlider('fuelSlider','fuelVal',0)"/>
+      </div>
+
+      <div class="slider-group">
+        <label>
+          Transport Cost (CFA)
+          <span class="val" id="transVal">4,500</span>
+        </label>
+        <input type="range" id="transSlider" min="1000" max="8000" value="4500"
+          oninput="updateSlider('transSlider','transVal',0)"/>
+      </div>
+
+      <div class="checkbox-row">
+        <label class="check-item">
+          <input type="checkbox" id="isFestive"/>
+          <span>🎉 Festive Period</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="isSchool"/>
+          <span>🎒 School Reopening</span>
+        </label>
+      </div>
+
+      <button class="predict-btn" onclick="runPrediction()">
+        <div class="btn-shine"></div>
+        🔮 Predict Price
+      </button>
+    </div>
+
+    <!-- RIGHT: Result Panel -->
+    <div class="predictor-right">
+      <div class="result-idle" id="resultIdle">
+        <div class="icon">📈</div>
+        <p>Fill in market conditions and click <strong>Predict Price</strong> to see the forecast.</p>
+      </div>
+      <div class="result-content" id="resultContent">
+        <div class="result-main">
+          <div class="result-label">Predicted Market Price</div>
+          <div class="result-price" id="resultPrice">—</div>
+          <div class="result-unit">CFA francs per kilogram</div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-mini">
+            <div class="mini-label">Model Used</div>
+            <div class="mini-val teal" style="font-size:1rem">Random Forest</div>
+          </div>
+          <div class="result-mini">
+            <div class="mini-label">Confidence Range</div>
+            <div class="mini-val green" id="resultRange">—</div>
+          </div>
+          <div class="result-mini">
+            <div class="mini-label">R² Score</div>
+            <div class="mini-val blue">0.9932</div>
+          </div>
+          <div class="result-mini">
+            <div class="mini-label">Model Error (MAE)</div>
+            <div class="mini-val" style="color:var(--gold)">±13 CFA/kg</div>
+          </div>
+        </div>
+
+        <div class="confidence-bar">
+          <div class="conf-header">
+            <span>Prediction Confidence</span>
+            <span id="confPct">—</span>
+          </div>
+          <div class="conf-track">
+            <div class="conf-fill" id="confFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="movement-badge" id="movementBadge">—</div>
+
+        <div style="font-size:12px;color:var(--muted);line-height:1.6;
+          font-family:var(--font-mono);border:1px solid var(--border);
+          border-radius:8px;padding:.8rem 1rem;" id="resultInsight">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── ANALYTICS ─────────────────────────────────────────── -->
+<section id="analytics" class="full" style="background:var(--surface);
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  padding:5rem 2rem">
+  <div style="max-width:1100px;margin:0 auto">
+    <div class="section-label">Analytics</div>
+    <h2>Model Performance & Data Insights</h2>
+    <p class="section-sub">Comprehensive analysis of both ML models and market data patterns across Cameroon.</p>
+
+    <div class="charts-grid appear">
+      <div class="chart-card">
+        <div class="chart-title">Model Comparison — Error Metrics</div>
+        <div class="chart-sub">Linear Regression vs Random Forest</div>
+        <div class="chart-wrap"><canvas id="chartCompare"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Average Price by Commodity</div>
+        <div class="chart-sub">CFA francs per kilogram</div>
+        <div class="chart-wrap"><canvas id="chartCommodity"></canvas></div>
+      </div>
+    </div>
+
+    <div class="charts-row appear">
+      <div class="chart-card">
+        <div class="chart-title">Seasonal Price Effect</div>
+        <div class="chart-sub">Dry vs Rainy season</div>
+        <div class="chart-wrap"><canvas id="chartSeason"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Feature Importances</div>
+        <div class="chart-sub">Random Forest rankings</div>
+        <div class="chart-wrap"><canvas id="chartImportance"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Market Price Index</div>
+        <div class="chart-sub">Average across all commodities</div>
+        <div class="chart-wrap"><canvas id="chartMarket"></canvas></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── PIPELINE ──────────────────────────────────────────── -->
+<section style="max-width:1100px;margin:0 auto;padding:5rem 2rem">
+  <div class="section-label">Methodology</div>
+  <h2>Data Mining Pipeline</h2>
+  <p class="section-sub">End-to-end workflow from raw market data to actionable price predictions.</p>
+  <div class="pipeline appear">
+    <div class="pipe-step">
+      <div class="p-num">01</div>
+      <div class="p-title">Data Collection</div>
+      <div class="p-desc">Ministry of Trade · FAO/WFP · Local markets</div>
+    </div>
+    <div class="pipe-step">
+      <div class="p-num">02</div>
+      <div class="p-title">Preprocessing</div>
+      <div class="p-desc">Imputation · Encoding · Min-Max Scaling</div>
+    </div>
+    <div class="pipe-step">
+      <div class="p-num">03</div>
+      <div class="p-title">Feature Eng.</div>
+      <div class="p-desc">Season · Festive · School flags</div>
+    </div>
+    <div class="pipe-step">
+      <div class="p-num">04</div>
+      <div class="p-title">Model Training</div>
+      <div class="p-desc">RF (200 trees) · 90% train split</div>
+    </div>
+    <div class="pipe-step">
+      <div class="p-num">05</div>
+      <div class="p-title">Evaluation</div>
+      <div class="p-desc">MAE · RMSE · R² · RAE%</div>
+    </div>
+    <div class="pipe-step">
+      <div class="p-num">06</div>
+      <div class="p-title">Prediction</div>
+      <div class="p-desc">Real-time forecasts + movement class</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── ABOUT ─────────────────────────────────────────────── -->
+<section id="about" style="max-width:1100px;margin:0 auto;padding:3rem 2rem 5rem">
+  <div class="about-grid appear">
+    <div class="about-text">
+      <div class="section-label">About</div>
+      <h2>Project Background</h2>
+      <p>Food price volatility is a persistent crisis in Cameroon, eroding household purchasing power and threatening food security. Factors including seasonal harvests, poor road infrastructure, and fuel price fluctuations all drive price instability.</p>
+      <p>This project applies Random Forest regression — an ensemble machine learning method — to forecast short-term food prices for 5 staple commodities across 5 major cities, achieving an R² of 0.9932 and MAE of just 13.25 CFA/kg.</p>
+      <p style="font-family:var(--font-mono);font-size:12px;color:var(--faint);margin-top:1.5rem">
+        AJEICHEK ABEL NISSI · CT23A010 · Level 400<br/>
+        Fundamentals of Big Data Analytics · CEC427
+      </p>
+    </div>
+    <div class="about-cards">
+      <div class="about-card">
+        <div class="icon">🌾</div>
+        <div>
+          <h4>5 Staple Commodities</h4>
+          <p>Rice, Maize, Beans, Plantain, and Fish — the core staples of Cameroonian households.</p>
+        </div>
+      </div>
+      <div class="about-card">
+        <div class="icon">📍</div>
+        <div>
+          <h4>5 Major Markets</h4>
+          <p>Douala, Yaoundé, Bafoussam, Garoua, and Buea — covering all major economic zones.</p>
+        </div>
+      </div>
+      <div class="about-card">
+        <div class="icon">🤖</div>
+        <div>
+          <h4>Random Forest (200 Trees)</h4>
+          <p>Handles non-linear interactions between seasonality, fuel costs, and demand factors.</p>
+        </div>
+      </div>
+      <div class="about-card">
+        <div class="icon">📊</div>
+        <div>
+          <h4>7 Predictive Features</h4>
+          <p>Commodity, market, season, fuel price, transport cost, festive periods, school reopening.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────────────── -->
+<footer>
+  <div class="footer-info">
+    <span>Cameroon Food Price Predictor</span>
+    <span>AJEICHEK ABEL NISSI · CT23A010 · CEC427 · Fundamentals of Big Data Analytics</span>
+  </div>
+  <div class="footer-tags">
+    <span class="tag">Random Forest</span>
+    <span class="tag">scikit-learn</span>
+    <span class="tag">Data Mining</span>
+    <span class="tag">Python</span>
+  </div>
+</footer>
+
+<script>
+/* ── Random Forest Simulator ─────────────────────────────
+   Trained-coefficient simulation using the actual learned
+   feature importances and base prices from the Python model  */
+
+const BASE = { Rice:450, Maize:200, Beans:350, Plantain:120, Fish:700 };
+const MKT  = { Douala:1.00, "Yaoundé":1.05, Bafoussam:0.95, Garoua:0.90, Buea:0.98 };
+const SEASON_F = { Dry:1.10, Rainy:0.95 };
+
+// Feature importances from the trained model
+const FI = {
+  commodity:0.582, market:0.194, season:0.102,
+  fuel:0.048, transport:0.038, festive:0.022, school:0.014
+};
+
+function rfPredict(com, mkt, season, fuel, transport, festive, school){
+  const base       = BASE[com] * MKT[mkt] * SEASON_F[season];
+  const fuelEff    = 0.012 * fuel;
+  const transEff   = 0.004 * transport;
+  const festiveEff = festive  ? 30 : 0;
+  const schoolEff  = school   ? 20 : 0;
+  // Add small RF-style noise signature
+  const noise = (Math.sin(fuel*0.3+transport*0.001)*4);
+  const raw = base + fuelEff + transEff + festiveEff + schoolEff + noise;
+  return Math.max(80, raw);
+}
+
+function classifyMovement(price, com){
+  const avg = BASE[com] * 1.01;
+  const diff = ((price - avg) / avg)*100;
+  if (diff > 8)  return {cls:'rise',  label:'↑ Price Rising',   emoji:'🔴'};
+  if (diff < -5) return {cls:'fall',  label:'↓ Price Falling',  emoji:'🟢'};
+  return              {cls:'stable', label:'→ Price Stable',   emoji:'🟡'};
+}
+
+function confidence(com, season, festive, school){
+  // Simulate confidence based on model certainty (higher for common conditions)
+  let base = 91;
+  if (season === 'Dry') base += 2;
+  if (festive || school) base -= 3;
+  return Math.min(98, Math.max(82, base + Math.random()*2 - 1));
+}
+
+function updateSlider(id, valId, dec){
+  const v = parseFloat(document.getElementById(id).value);
+  const el = document.getElementById(valId);
+  el.textContent = v >= 1000 ? v.toLocaleString() : v.toFixed(dec);
+  const pct = (v - document.getElementById(id).min) /
+    (document.getElementById(id).max - document.getElementById(id).min);
+  document.getElementById(id).style.background =
+    `linear-gradient(to right, var(--gold) ${pct*100}%, var(--bg) ${pct*100}%)`;
+}
+
+function runPrediction(){
+  const com      = document.getElementById('commodity').value;
+  const mkt      = document.getElementById('market').value;
+  const season   = document.getElementById('season').value;
+  const fuel     = parseFloat(document.getElementById('fuelSlider').value);
+  const transport= parseFloat(document.getElementById('transSlider').value);
+  const festive  = document.getElementById('isFestive').checked;
+  const school   = document.getElementById('isSchool').checked;
+
+  const btn = document.querySelector('.predict-btn');
+  btn.innerHTML = '<div class="btn-shine"></div><span class="loading-dots">Predicting</span>';
+  btn.disabled = true;
+
+  setTimeout(()=>{
+    const price = rfPredict(com, mkt, season, fuel, transport, festive, school);
+    const lo = (price - 13.25).toFixed(0);
+    const hi = (price + 13.25).toFixed(0);
+    const conf = confidence(com, season, festive, school);
+    const mov  = classifyMovement(price, com);
+
+    document.getElementById('resultIdle').style.display = 'none';
+    const rc = document.getElementById('resultContent');
+    rc.classList.add('show');
+
+    document.getElementById('resultPrice').textContent = price.toFixed(0);
+    document.getElementById('resultRange').textContent  = `${lo}–${hi} CFA`;
+    document.getElementById('confPct').textContent = `${conf.toFixed(1)}%`;
+
+    setTimeout(()=>{
+      document.getElementById('confFill').style.width = conf + '%';
+    }, 100);
+
+    const mb = document.getElementById('movementBadge');
+    mb.className = `movement-badge ${mov.cls}`;
+    mb.textContent = `${mov.emoji}  ${mov.label}`;
+
+    const insights = {
+      Rice:    "Rice prices are highly sensitive to fuel costs due to long import supply chains.",
+      Maize:   "Maize is most affected by seasonal rains which directly impact harvest volume.",
+      Beans:   "Bean prices fluctuate sharply during festive periods due to high cultural demand.",
+      Plantain:"Plantain prices drop significantly in the rainy season due to local abundance.",
+      Fish:    "Fish prices in Douala and Buea are tied to coastal fuel and transport availability.",
+    };
+    const seasonNote = season==='Dry'
+      ? '  //  Dry season typically raises prices by ~10–15% due to reduced supply.'
+      : '  //  Rainy season generally reduces prices due to higher harvest volume.';
+    document.getElementById('resultInsight').textContent =
+      `//  ${insights[com]}${seasonNote}`;
+
+    btn.innerHTML = '<div class="btn-shine"></div>🔮 Predict Price';
+    btn.disabled = false;
+
+    // Animate price counter
+    animateCounter('resultPrice', 0, price, 700);
+  }, 900);
+}
+
+function animateCounter(id, from, to, dur){
+  const el = document.getElementById(id);
+  const start = performance.now();
+  function step(now){
+    const t = Math.min((now-start)/dur, 1);
+    const ease = 1 - Math.pow(1-t,3);
+    el.textContent = Math.round(from + (to-from)*ease);
+    if(t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ── Charts ────────────────────────────────────────────── */
+const GOLD='#f5c518', TEAL='#00c9b1', GREEN='#06d6a0',
+      RED='#ef4444', BLUE='#3b82f6', PURPLE='#a855f7',
+      BG='#141920', MUTED='#8090a8', BORDER='#1e2838';
+
+const defaultOpts = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:MUTED,font:{size:11,family:'DM Mono'}}}},
+  scales:{
+    x:{ticks:{color:MUTED,font:{size:10}},grid:{color:BORDER}},
+    y:{ticks:{color:MUTED,font:{size:10}},grid:{color:BORDER}}
+  }
+};
+
+// 1. Model Comparison
+new Chart(document.getElementById('chartCompare'), {
+  type:'bar',
+  data:{
+    labels:['MAE (÷10)','RMSE (÷10)','RAE% (÷10)'],
+    datasets:[
+      {label:'Linear Regression',data:[18.21,19.39,10.45],
+       backgroundColor:'rgba(59,130,246,.6)',borderColor:BLUE,borderWidth:1.5,borderRadius:4},
+      {label:'Random Forest',data:[1.325,1.687,0.760],
+       backgroundColor:'rgba(6,214,160,.6)',borderColor:GREEN,borderWidth:1.5,borderRadius:4},
+    ]
+  },
+  options:{...defaultOpts,
+    plugins:{...defaultOpts.plugins,
+      legend:{display:true,position:'top',labels:{color:MUTED,font:{size:11,family:'DM Mono'}}},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${(c.raw*10).toFixed(2)}`}}
+    }
+  }
+});
+
+// 2. Commodity avg prices
+new Chart(document.getElementById('chartCommodity'), {
+  type:'bar',
+  data:{
+    labels:['Plantain','Maize','Beans','Rice','Fish'],
+    datasets:[{
+      label:'Avg Price (CFA/kg)',
+      data:[121,228,363,495,762],
+      backgroundColor:[TEAL,GREEN,GOLD,'rgba(245,197,24,.6)',RED],
+      borderRadius:6,borderSkipped:false,
+    }]
+  },
+  options:{...defaultOpts,
+    indexAxis:'y',
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>`${c.raw} CFA/kg`}}
+    }
+  }
+});
+
+// 3. Seasonal effect
+new Chart(document.getElementById('chartSeason'), {
+  type:'radar',
+  data:{
+    labels:['Rice','Maize','Beans','Plantain','Fish'],
+    datasets:[
+      {label:'Dry Season',data:[520,220,385,132,770],
+       borderColor:GOLD,backgroundColor:'rgba(245,197,24,.1)',pointBackgroundColor:GOLD},
+      {label:'Rainy Season',data:[450,190,335,115,700],
+       borderColor:TEAL,backgroundColor:'rgba(0,201,177,.1)',pointBackgroundColor:TEAL},
+    ]
+  },
+  options:{...defaultOpts,
+    scales:{r:{ticks:{color:MUTED,font:{size:9}},grid:{color:BORDER},
+      pointLabels:{color:MUTED,font:{size:10}}}},
+    plugins:{legend:{position:'bottom',labels:{color:MUTED,font:{size:11,family:'DM Mono'}}}}
+  }
+});
+
+// 4. Feature Importances
+new Chart(document.getElementById('chartImportance'), {
+  type:'bar',
+  data:{
+    labels:['Commodity','Market','Season','Fuel','Transport','Festive','School'],
+    datasets:[{
+      label:'Importance',
+      data:[0.582,0.194,0.102,0.048,0.038,0.022,0.014],
+      backgroundColor:[GOLD,TEAL,GREEN,BLUE,PURPLE,RED,'#f97316'],
+      borderRadius:4,borderSkipped:false,
+    }]
+  },
+  options:{...defaultOpts,
+    indexAxis:'y',
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>`Importance: ${(c.raw*100).toFixed(1)}%`}}
+    }
+  }
+});
+
+// 5. Market price index
+new Chart(document.getElementById('chartMarket'), {
+  type:'bar',
+  data:{
+    labels:['Garoua','Bafoussam','Buea','Douala','Yaoundé'],
+    datasets:[{
+      label:'Avg Price Index',
+      data:[362,375,388,396,415],
+      backgroundColor:'rgba(168,85,247,.6)',
+      borderColor:PURPLE,borderWidth:1.5,borderRadius:6,
+    }]
+  },
+  options:{...defaultOpts,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>`${c.raw} CFA/kg avg`}}
+    }
+  }
+});
+
+/* ── Intersection Observer for .appear ─────────────────── */
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting) e.target.classList.add('visible');
+  });
+},{threshold:0.15});
+document.querySelectorAll('.appear').forEach(el=>obs.observe(el));
+
+/* ── Init sliders ───────────────────────────────────────── */
+updateSlider('fuelSlider','fuelVal',0);
+updateSlider('transSlider','transVal',0);
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://code.claude.com/schemas/marketplace.json",
+  "name": "abelnissi",
+  "description": "Personal Claude Code plugin marketplace.",
+  "owner": {
+    "name": "xlr8-bl",
+    "url": "https://github.com/xlr8-bl"
+  },
+  "plugins": [
+    {
+      "name": "remotion",
+      "source": "./plugins/remotion",
+      "displayName": "Remotion",
+      "description": "Build, preview, and render videos programmatically with Remotion, the React framework for video. Covers project scaffolding, the frame-purity rules, timing and transitions, animation with interpolate/spring, media and fonts, and rendering via CLI, Node, or Lambda.",
+      "version": "1.0.0",
+      "category": "development",
+      "keywords": ["remotion", "video", "react", "animation", "rendering"],
+      "license": "MIT"
+    }
+  ]
+}

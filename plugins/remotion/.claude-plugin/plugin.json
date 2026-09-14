@@ -1,0 +1,14 @@
+{
+  "name": "remotion",
+  "displayName": "Remotion",
+  "version": "1.0.0",
+  "description": "Build, preview, and render videos programmatically with Remotion, the React framework for video.",
+  "author": {
+    "name": "xlr8-bl",
+    "url": "https://github.com/xlr8-bl"
+  },
+  "homepage": "https://www.remotion.dev/docs",
+  "repository": "https://github.com/xlr8-bl/abelnissi",
+  "license": "MIT",
+  "keywords": ["remotion", "video", "react", "animation", "rendering", "mp4", "motion-graphics"]
+}
